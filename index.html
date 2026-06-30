@@ -1,0 +1,527 @@
+
+html_code = '''<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5 Juegos Arcade</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        h1 {
+            text-align: center;
+            padding: 20px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px #e94560;
+            letter-spacing: 3px;
+        }
+        .menu {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            padding: 10px 20px;
+        }
+        .menu button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            background: #e94560;
+            color: white;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+        }
+        .menu button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(233,69,96,0.6);
+            background: #ff6b81;
+        }
+        .menu button.active {
+            background: #00d9ff;
+            box-shadow: 0 0 20px #00d9ff;
+        }
+        .game-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            min-height: 500px;
+        }
+        .game-wrapper {
+            display: none;
+            text-align: center;
+        }
+        .game-wrapper.active {
+            display: block;
+        }
+        canvas {
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(233,69,96,0.3);
+            background: #0a0a0a;
+        }
+        .score {
+            font-size: 1.5em;
+            margin: 10px 0;
+            color: #00d9ff;
+        }
+        .controls {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #aaa;
+        }
+        .start-btn {
+            padding: 10px 30px;
+            font-size: 1.2em;
+            margin: 10px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background: #00d9ff;
+            color: #1a1a2e;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #00d9ff;
+        }
+        /* Memory cards */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 100px);
+            gap: 10px;
+            justify-content: center;
+            margin: 20px auto;
+        }
+        .memory-card {
+            width: 100px;
+            height: 100px;
+            background: #e94560;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            cursor: pointer;
+            transition: transform 0.3s;
+            user-select: none;
+        }
+        .memory-card:hover { transform: scale(1.05); }
+        .memory-card.flipped { background: #0f3460; }
+        .memory-card.matched { background: #00d9ff; animation: pulse 0.5s; }
+        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+        /* Tetris overlay */
+        .overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        .game-area { position: relative; display: inline-block; }
+    </style>
+</head>
+<body>
+    <h1>🎮 ARCADE 5 EN 1 🎮</h1>
+    <div class="menu">
+        <button onclick="showGame('snake')" id="btn-snake">🐍 Snake</button>
+        <button onclick="showGame('pong')" id="btn-pong">🏓 Pong</button>
+        <button onclick="showGame('tetris')" id="btn-tetris">🧱 Tetris</button>
+        <button onclick="showGame('memory')" id="btn-memory">🧠 Memory</button>
+        <button onclick="showGame('flappy')" id="btn-flappy">🐦 Flappy</button>
+    </div>
+
+    <!-- SNAKE -->
+    <div class="game-wrapper active" id="game-snake">
+        <div class="score">Puntuación: <span id="snake-score">0</span></div>
+        <canvas id="snake-canvas" width="400" height="400"></canvas>
+        <div class="controls">Usa las flechas del teclado para moverte</div>
+        <button class="start-btn" onclick="startSnake()">▶ Jugar Snake</button>
+    </div>
+
+    <!-- PONG -->
+    <div class="game-wrapper" id="game-pong">
+        <div class="score">Jugador: <span id="pong-player">0</span> | CPU: <span id="pong-cpu">0</span></div>
+        <canvas id="pong-canvas" width="600" height="400"></canvas>
+        <div class="controls">Mueve el mouse o usa ↑/↓ para controlar tu paleta</div>
+        <button class="start-btn" onclick="startPong()">▶ Jugar Pong</button>
+    </div>
+
+    <!-- TETRIS -->
+    <div class="game-wrapper" id="game-tetris">
+        <div class="score">Líneas: <span id="tetris-lines">0</span> | Puntos: <span id="tetris-score">0</span></div>
+        <div class="game-area">
+            <canvas id="tetris-canvas" width="300" height="600"></canvas>
+            <div class="overlay" id="tetris-overlay">
+                <h2>Tetris</h2>
+                <button class="start-btn" onclick="startTetris()">▶ Jugar</button>
+            </div>
+        </div>
+        <div class="controls">← → para mover, ↑ rotar, ↓ bajar rápido</div>
+    </div>
+
+    <!-- MEMORY -->
+    <div class="game-wrapper" id="game-memory">
+        <div class="score">Movimientos: <span id="memory-moves">0</span> | Pares: <span id="memory-pairs">0/8</span></div>
+        <div class="memory-grid" id="memory-grid"></div>
+        <button class="start-btn" onclick="startMemory()">▶ Jugar Memory</button>
+    </div>
+
+    <!-- FLAPPY BIRD -->
+    <div class="game-wrapper" id="game-flappy">
+        <div class="score">Puntuación: <span id="flappy-score">0</span> | Mejor: <span id="flappy-best">0</span></div>
+        <canvas id="flappy-canvas" width="400" height="500"></canvas>
+        <div class="controls">Presiona ESPACIO o haz clic para saltar</div>
+        <button class="start-btn" onclick="startFlappy()">▶ Jugar Flappy</button>
+    </div>
+
+<script>
+// ==================== UTILS ====================
+function showGame(name) {
+    document.querySelectorAll('.game-wrapper').forEach(g => g.classList.remove('active'));
+    document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active'));
+    document.getElementById('game-' + name).classList.add('active');
+    document.getElementById('btn-' + name).classList.add('active');
+}
+
+// ==================== SNAKE ====================
+let snake, food, dir, nextDir, snakeLoop, snakeScore;
+const SNAKE_S = 20;
+function startSnake() {
+    clearInterval(snakeLoop);
+    const c = document.getElementById('snake-canvas');
+    const ctx = c.getContext('2d');
+    snake = [{x:10,y:10}];
+    dir = {x:1,y:0}; nextDir = {x:1,y:0};
+    snakeScore = 0;
+    document.getElementById('snake-score').textContent = 0;
+    spawnFood();
+    snakeLoop = setInterval(() => {
+        dir = {...nextDir};
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        if (head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20 || snake.some(s => s.x === head.x && s.y === head.y)) {
+            clearInterval(snakeLoop);
+            alert('Game Over! Puntuación: ' + snakeScore);
+            return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+            snakeScore += 10;
+            document.getElementById('snake-score').textContent = snakeScore;
+            spawnFood();
+        } else {
+            snake.pop();
+        }
+        ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,400,400);
+        ctx.fillStyle = '#e94560'; ctx.fillRect(food.x*SNAKE_S, food.y*SNAKE_S, SNAKE_S-2, SNAKE_S-2);
+        snake.forEach((s,i) => {
+            ctx.fillStyle = i === 0 ? '#00d9ff' : '#00ff88';
+            ctx.fillRect(s.x*SNAKE_S, s.y*SNAKE_S, SNAKE_S-2, SNAKE_S-2);
+        });
+    }, 120);
+}
+function spawnFood() {
+    do { food = {x: Math.floor(Math.random()*20), y: Math.floor(Math.random()*20)}; }
+    while (snake.some(s => s.x === food.x && s.y === food.y));
+}
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('game-snake').classList.contains('active')) return;
+    const k = e.key;
+    if (k === 'ArrowUp' && dir.y !== 1) nextDir = {x:0,y:-1};
+    if (k === 'ArrowDown' && dir.y !== -1) nextDir = {x:0,y:1};
+    if (k === 'ArrowLeft' && dir.x !== 1) nextDir = {x:-1,y:0};
+    if (k === 'ArrowRight' && dir.x !== -1) nextDir = {x:1,y:0};
+});
+
+// ==================== PONG ====================
+let pongBall, pongPaddleY, pongCpuY, pongPlayerScore, pongCpuScore, pongLoop;
+function startPong() {
+    clearInterval(pongLoop);
+    const c = document.getElementById('pong-canvas');
+    const ctx = c.getContext('2d');
+    pongBall = {x:300, y:200, dx:4, dy:3, r:8};
+    pongPaddleY = 150; pongCpuY = 150;
+    pongPlayerScore = 0; pongCpuScore = 0;
+    document.getElementById('pong-player').textContent = 0;
+    document.getElementById('pong-cpu').textContent = 0;
+    pongLoop = setInterval(() => {
+        pongBall.x += pongBall.dx; pongBall.y += pongBall.dy;
+        if (pongBall.y < 0 || pongBall.y > 400) pongBall.dy *= -1;
+        // CPU
+        const cpuCenter = pongCpuY + 40;
+        if (cpuCenter < pongBall.y - 10) pongCpuY += 3.5;
+        if (cpuCenter > pongBall.y + 10) pongCpuY -= 3.5;
+        pongCpuY = Math.max(0, Math.min(320, pongCpuY));
+        // Paddle hit
+        if (pongBall.x < 20 && pongBall.y > pongPaddleY && pongBall.y < pongPaddleY + 80) {
+            pongBall.dx = Math.abs(pongBall.dx) * 1.05;
+            pongBall.dy += (pongBall.y - (pongPaddleY + 40)) * 0.1;
+        }
+        if (pongBall.x > 580 && pongBall.y > pongCpuY && pongBall.y < pongCpuY + 80) {
+            pongBall.dx = -Math.abs(pongBall.dx) * 1.05;
+        }
+        // Score
+        if (pongBall.x < 0) { pongCpuScore++; resetPongBall(); }
+        if (pongBall.x > 600) { pongPlayerScore++; resetPongBall(); }
+        document.getElementById('pong-player').textContent = pongPlayerScore;
+        document.getElementById('pong-cpu').textContent = pongCpuScore;
+        // Draw
+        ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,600,400);
+        ctx.fillStyle = '#333'; for(let i=0;i<400;i+=30) ctx.fillRect(298,i,4,15);
+        ctx.fillStyle = '#00d9ff'; ctx.fillRect(10, pongPaddleY, 10, 80);
+        ctx.fillStyle = '#e94560'; ctx.fillRect(580, pongCpuY, 10, 80);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pongBall.x, pongBall.y, pongBall.r, 0, Math.PI*2); ctx.fill();
+    }, 16);
+}
+function resetPongBall() {
+    pongBall.x = 300; pongBall.y = 200;
+    pongBall.dx = (Math.random() > 0.5 ? 4 : -4); pongBall.dy = (Math.random()-0.5)*6;
+}
+document.getElementById('pong-canvas').addEventListener('mousemove', e => {
+    const rect = e.target.getBoundingClientRect();
+    pongPaddleY = e.clientY - rect.top - 40;
+    pongPaddleY = Math.max(0, Math.min(320, pongPaddleY));
+});
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('game-pong').classList.contains('active')) return;
+    if (e.key === 'ArrowUp') pongPaddleY = Math.max(0, pongPaddleY - 20);
+    if (e.key === 'ArrowDown') pongPaddleY = Math.min(320, pongPaddleY + 20);
+});
+
+// ==================== TETRIS ====================
+const TETRIS_PIECES = [
+    [[1,1,1,1]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1]],
+    [[1,0,0],[1,1,1]],
+    [[0,0,1],[1,1,1]],
+    [[1,1,0],[0,1,1]],
+    [[0,1,1],[1,1,0]]
+];
+const TETRIS_COLORS = ['#00f0f0','#f0f000','#a000f0','#f0a000','#0000f0','#00f000','#f00000'];
+let tetrisBoard, tetrisPiece, tetrisX, tetrisY, tetrisLines, tetrisScore, tetrisLoop, tetrisGameOver;
+function startTetris() {
+    document.getElementById('tetris-overlay').style.display = 'none';
+    clearInterval(tetrisLoop);
+    const c = document.getElementById('tetris-canvas');
+    const ctx = c.getContext('2d');
+    tetrisBoard = Array(20).fill(null).map(() => Array(10).fill(0));
+    tetrisLines = 0; tetrisScore = 0; tetrisGameOver = false;
+    document.getElementById('tetris-lines').textContent = 0;
+    document.getElementById('tetris-score').textContent = 0;
+    spawnTetrisPiece();
+    tetrisLoop = setInterval(() => {
+        if (tetrisGameOver) return;
+        if (!moveTetris(0, 1)) {
+            lockTetris();
+            clearLines();
+            if (!spawnTetrisPiece()) {
+                tetrisGameOver = true;
+                clearInterval(tetrisLoop);
+                document.getElementById('tetris-overlay').style.display = 'block';
+                document.querySelector('#tetris-overlay h2').textContent = 'Game Over! Score: ' + tetrisScore;
+                return;
+            }
+        }
+        drawTetris(ctx);
+    }, 600);
+}
+function spawnTetrisPiece() {
+    const idx = Math.floor(Math.random() * TETRIS_PIECES.length);
+    tetrisPiece = TETRIS_PIECES[idx].map(r => [...r]);
+    tetrisX = 3; tetrisY = 0;
+    return !collision(tetrisPiece, tetrisX, tetrisY);
+}
+function collision(piece, x, y) {
+    for (let r = 0; r < piece.length; r++)
+        for (let c = 0; c < piece[r].length; c++)
+            if (piece[r][c] && (x + c < 0 || x + c >= 10 || y + r >= 20 || (y + r >= 0 && tetrisBoard[y + r][x + c])))
+                return true;
+    return false;
+}
+function moveTetris(dx, dy) {
+    if (!collision(tetrisPiece, tetrisX + dx, tetrisY + dy)) {
+        tetrisX += dx; tetrisY += dy;
+        return true;
+    }
+    return false;
+}
+function rotateTetris() {
+    const rotated = tetrisPiece[0].map((_, i) => tetrisPiece.map(row => row[i]).reverse());
+    if (!collision(rotated, tetrisX, tetrisY)) tetrisPiece = rotated;
+}
+function lockTetris() {
+    for (let r = 0; r < tetrisPiece.length; r++)
+        for (let c = 0; c < tetrisPiece[r].length; c++)
+            if (tetrisPiece[r][c] && tetrisY + r >= 0)
+                tetrisBoard[tetrisY + r][tetrisX + c] = 1;
+}
+function clearLines() {
+    let cleared = 0;
+    for (let r = 19; r >= 0; r--) {
+        if (tetrisBoard[r].every(c => c)) {
+            tetrisBoard.splice(r, 1);
+            tetrisBoard.unshift(Array(10).fill(0));
+            cleared++; r++;
+        }
+    }
+    if (cleared) {
+        tetrisLines += cleared;
+        tetrisScore += cleared * 100 * cleared;
+        document.getElementById('tetris-lines').textContent = tetrisLines;
+        document.getElementById('tetris-score').textContent = tetrisScore;
+    }
+}
+function drawTetris(ctx) {
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,300,600);
+    const cs = 30;
+    for (let r = 0; r < 20; r++)
+        for (let c = 0; c < 10; c++)
+            if (tetrisBoard[r][c]) {
+                ctx.fillStyle = '#555'; ctx.fillRect(c*cs, r*cs, cs-1, cs-1);
+            }
+    ctx.fillStyle = '#00d9ff';
+    for (let r = 0; r < tetrisPiece.length; r++)
+        for (let c = 0; c < tetrisPiece[r].length; c++)
+            if (tetrisPiece[r][c])
+                ctx.fillRect((tetrisX + c) * cs, (tetrisY + r) * cs, cs-1, cs-1);
+}
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('game-tetris').classList.contains('active') || tetrisGameOver) return;
+    if (e.key === 'ArrowLeft') moveTetris(-1, 0);
+    if (e.key === 'ArrowRight') moveTetris(1, 0);
+    if (e.key === 'ArrowDown') moveTetris(0, 1);
+    if (e.key === 'ArrowUp') rotateTetris();
+    drawTetris(document.getElementById('tetris-canvas').getContext('2d'));
+});
+
+// ==================== MEMORY ====================
+const MEMORY_EMOJIS = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'];
+let memoryCards, memoryFlipped, memoryMoves, memoryPairs, memoryLock;
+function startMemory() {
+    const grid = document.getElementById('memory-grid');
+    grid.innerHTML = '';
+    memoryMoves = 0; memoryPairs = 0; memoryFlipped = []; memoryLock = false;
+    document.getElementById('memory-moves').textContent = 0;
+    document.getElementById('memory-pairs').textContent = '0/8';
+    const cards = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS].sort(() => Math.random() - 0.5);
+    cards.forEach((emoji, i) => {
+        const card = document.createElement('div');
+        card.className = 'memory-card';
+        card.dataset.emoji = emoji;
+        card.dataset.index = i;
+        card.textContent = '❓';
+        card.onclick = () => flipCard(card);
+        grid.appendChild(card);
+    });
+}
+function flipCard(card) {
+    if (memoryLock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    card.classList.add('flipped');
+    card.textContent = card.dataset.emoji;
+    memoryFlipped.push(card);
+    if (memoryFlipped.length === 2) {
+        memoryMoves++;
+        document.getElementById('memory-moves').textContent = memoryMoves;
+        memoryLock = true;
+        if (memoryFlipped[0].dataset.emoji === memoryFlipped[1].dataset.emoji) {
+            memoryFlipped.forEach(c => { c.classList.add('matched'); c.classList.remove('flipped'); });
+            memoryPairs++;
+            document.getElementById('memory-pairs').textContent = memoryPairs + '/8';
+            memoryFlipped = []; memoryLock = false;
+            if (memoryPairs === 8) setTimeout(() => alert('¡Ganaste en ' + memoryMoves + ' movimientos!'), 300);
+        } else {
+            setTimeout(() => {
+                memoryFlipped.forEach(c => { c.classList.remove('flipped'); c.textContent = '❓'; });
+                memoryFlipped = []; memoryLock = false;
+            }, 1000);
+        }
+    }
+}
+
+// ==================== FLAPPY BIRD ====================
+let flappyBird, flappyPipes, flappyScore, flappyBest, flappyLoop, flappyGameOver;
+function startFlappy() {
+    clearInterval(flappyLoop);
+    const c = document.getElementById('flappy-canvas');
+    const ctx = c.getContext('2d');
+    flappyBird = {x: 80, y: 200, vy: 0, r: 12};
+    flappyPipes = [];
+    flappyScore = 0; flappyGameOver = false;
+    document.getElementById('flappy-score').textContent = 0;
+    flappyLoop = setInterval(() => {
+        if (flappyGameOver) return;
+        flappyBird.vy += 0.4;
+        flappyBird.y += flappyBird.vy;
+        // Pipes
+        if (flappyPipes.length === 0 || flappyPipes[flappyPipes.length-1].x < 250) {
+            const gap = 120;
+            const top = Math.random() * 250 + 50;
+            flappyPipes.push({x: 400, top: top, gap: gap, passed: false});
+        }
+        flappyPipes.forEach(p => {
+            p.x -= 2.5;
+            if (!p.passed && p.x + 40 < flappyBird.x) {
+                p.passed = true; flappyScore++;
+                document.getElementById('flappy-score').textContent = flappyScore;
+            }
+        });
+        flappyPipes = flappyPipes.filter(p => p.x > -50);
+        // Collision
+        if (flappyBird.y > 488 || flappyBird.y < 0) endFlappy();
+        flappyPipes.forEach(p => {
+            if (flappyBird.x + flappyBird.r > p.x && flappyBird.x - flappyBird.r < p.x + 40) {
+                if (flappyBird.y - flappyBird.r < p.top || flappyBird.y + flappyBird.r > p.top + p.gap)
+                    endFlappy();
+            }
+        });
+        // Draw
+        ctx.fillStyle = '#70c5ce'; ctx.fillRect(0,0,400,500);
+        ctx.fillStyle = '#ded895'; ctx.fillRect(0,450,400,50);
+        ctx.fillStyle = '#73bf2e'; ctx.fillRect(0,440,400,10);
+        flappyPipes.forEach(p => {
+            ctx.fillStyle = '#73bf2e'; ctx.fillRect(p.x, 0, 40, p.top);
+            ctx.fillRect(p.x, p.top + p.gap, 40, 500 - p.top - p.gap);
+            ctx.fillStyle = '#558b2f'; ctx.fillRect(p.x + 35, 0, 5, p.top);
+            ctx.fillRect(p.x + 35, p.top + p.gap, 5, 500 - p.top - p.gap);
+        });
+        ctx.fillStyle = '#f4d03f'; ctx.beginPath(); ctx.arc(flappyBird.x, flappyBird.y, flappyBird.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(flappyBird.x + 4, flappyBird.y - 3, 4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(flappyBird.x + 5, flappyBird.y - 3, 2, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#e67e22'; ctx.fillRect(flappyBird.x - 2, flappyBird.y + 4, 8, 4);
+    }, 20);
+}
+function flappyJump() {
+    if (!document.getElementById('game-flappy').classList.contains('active')) return;
+    if (flappyGameOver) { startFlappy(); return; }
+    flappyBird.vy = -7;
+}
+function endFlappy() {
+    flappyGameOver = true;
+    clearInterval(flappyLoop);
+    if (flappyScore > flappyBest) { flappyBest = flappyScore; document.getElementById('flappy-best').textContent = flappyBest; }
+    alert('Game Over! Score: ' + flappyScore + '\nPresiona ESPACIO para reiniciar');
+}
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); flappyJump(); } });
+document.getElementById('flappy-canvas').addEventListener('click', flappyJump);
+</script>
+</body>
+</html>'''
+
+with open('/mnt/agents/output/5_juegos_arcade.html', 'w', encoding='utf-8') as f:
+    f.write(html_code)
+
+print("Archivo guardado correctamente")
+
